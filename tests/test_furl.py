@@ -12,6 +12,8 @@
 
 from __future__ import division
 
+import importlib
+import os
 import warnings
 from abc import ABCMeta, abstractmethod
 import sys
@@ -2370,6 +2372,33 @@ class TestFurl(unittest.TestCase):
 
 
 class TestMetadata(unittest.TestCase):
+    def assert_package_identity(self):
+        # Release metadata must not replace Python's package import metadata.
+        self.assertEqual(furl.__name__, 'furl')
+        self.assertEqual(furl.__package__, 'furl')
+        self.assertEqual(furl.__spec__.name, 'furl')
+        self.assertIsNotNone(furl.__spec__.submodule_search_locations)
+        self.assertEqual(os.path.basename(furl.__file__), '__init__.py')
+        self.assertEqual(furl.__file__, furl.__spec__.origin)
+        self.assertIs(furl.__loader__, furl.__spec__.loader)
+
+    def test_package_identity(self):
+        self.assert_package_identity()
+
+    def test_reload(self):
+        names = ('__title__', '__version__', '__license__', '__author__',
+                 '__contact__', '__url__', '__copyright__', '__description__')
+        metadata = {name: getattr(furl, name) for name in names}
+
+        # Repeated reloads must retain both the package and its public API.
+        for _ in range(2):
+            self.assertIs(importlib.reload(furl), furl)
+            self.assert_package_identity()
+            self.assertEqual(
+                {name: getattr(furl, name) for name in names}, metadata)
+            self.assertEqual(
+                furl.furl('https://example.com/?a=1').args['a'], '1')
+
     def test_metadata_varibles(self):
         def is_non_empty_string(s):
             return isinstance(s, string_types) and s
