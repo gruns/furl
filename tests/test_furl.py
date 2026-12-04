@@ -1154,6 +1154,38 @@ class TestFragmentCompositionInterface(unittest.TestCase):
 
 class TestFurl(unittest.TestCase):
 
+    def test_reload_own_url(self):
+        urls = [
+            'https://user:pass@example.com:8443/path?q=1#f',
+            'https://u%40ser:p%3Ass@example.com/a%20b?x=1&x=2#frag',
+            'http://example.com',
+            '//example.com:8080/a',
+            'https://[2001:db8::1]:8443/path',
+            'mailto:person@example.com',
+            'urn:example:animal',
+            '/path?q=1#frag',
+            'relative/path',
+            '',
+        ]
+        for url in urls:
+            for method in ('load', 'url'):
+                with self.subTest(url=url, method=method):
+                    f = furl.furl(url)
+                    expected = f.asdict()
+                    if method == 'load':
+                        self.assertIs(f.load(f), f)
+                    else:
+                        f.url = f
+                    self.assertEqual(f.asdict(), expected)
+
+    def test_load_another_furl(self):
+        original = furl.furl('https://user:pass@example.com:8443/path?q=1#f')
+        expected = original.asdict()
+        target = furl.furl('http://other.example/old?old=1#old')
+        self.assertIs(target.load(original), target)
+        self.assertEqual(target.asdict(), expected)
+        self.assertEqual(original.asdict(), expected)
+
     def setUp(self):
         # Don't hide duplicate Warnings. Test for all of them.
         warnings.simplefilter("always")

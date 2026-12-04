@@ -1388,18 +1388,18 @@ class furl(URLPathCompositionInterface, QueryCompositionInterface,
 
     def load(self, url):
         """
-        Parse and load a URL.
+        Parse and load a URL string or object, including this furl itself.
 
         Raises: ValueError on invalid URL, like a malformed IPv6 address
         or invalid port.
         """
-        self.username = self.password = None
-        self._host = self._port = self._scheme = None
-
         if url is None:
             url = ''
         if not isinstance(url, six.string_types):
             url = str(url)
+
+        self.username = self.password = None
+        self._host = self._port = self._scheme = None
 
         # urlsplit() raises a ValueError on malformed IPv6 addresses in
         # Python 2.7+.
