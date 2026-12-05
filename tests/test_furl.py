@@ -692,6 +692,15 @@ class TestQuery(unittest.TestCase):
         assert q.params.allitems() == [
             (2, 2), (3, 3), (1, 1), (1, 11), (3, 33)]
 
+    def test_set_replaces_existing_values_in_place(self):
+        q = furl.Query('a=1&a=2&b=3')
+        q.set([('a', ['x', 'y'])])
+        assert str(q) == 'a=x&a=y&b=3'
+
+        q = furl.Query('a=1&a=2&a=3&b=4')
+        q.set([('a', ['x', 'y'])])
+        assert str(q) == 'a=x&a=y&b=4'
+
     def test_remove(self):
         for items in self.items:
             # Remove one key at a time.
