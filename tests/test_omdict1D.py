@@ -125,6 +125,19 @@ class TestOmdict1D(unittest.TestCase):
         assert omd.add(_unique, []) == omd
         assert _unique not in omd
 
+    def test_updateall_replaces_existing_values_in_place(self):
+        # Existing items are replaced by the new values, in order, and
+        # stay where they were.
+        omd = omdict1D([(1, 1), (1, 11), (2, 2)])
+        omd.updateall([(1, ['a', 'b'])])
+        assert omd.allitems() == [(1, 'a'), (1, 'b'), (2, 2)]
+
+    def test_updateall_drops_old_values_without_a_replacement(self):
+        # Old values that are not replaced are deleted.
+        omd = omdict1D([(1, 1), (1, 11), (1, 111), (2, 2)])
+        omd.updateall([(1, ['a', 'b'])])
+        assert omd.allitems() == [(1, 'a'), (1, 'b'), (2, 2)]
+
     def test_set(self):
         omd1, omd2, omd3 = omdict1D(), omdict1D(), omdict1D()
 
