@@ -1079,7 +1079,10 @@ class Query(object):
         Raises: UserWarning if <path> is an improperly encoded path
         string and self.strict is True.
         """
-        if not items:
+        # Only None means "no items". Truth-testing the argument here would
+        # reject iterables whose truth value is ambiguous (NumPy arrays) and
+        # silently discard list/dict subclasses with a false __bool__.
+        if items is None or (isinstance(items, six.string_types) and not items):
             items = []
         # Multivalue Dictionary-like interface. e.g. {'a':1, 'a':2,
         # 'b':2}
