@@ -634,6 +634,31 @@ class TestQuery(unittest.TestCase):
         q.load(None)
         assert str(q) == ''
 
+    def test_iterables_without_a_usable_truth_value(self):
+        class AmbiguousTruth(list):
+            def __bool__(self):
+                raise ValueError('truth value is ambiguous')
+
+        class FalsyList(list):
+            def __bool__(self):
+                return False
+
+        class FalsyDict(dict):
+            def __bool__(self):
+                return False
+
+        pairs = [('page', '2'), ('sort', 'name')]
+        for items in (AmbiguousTruth(pairs), FalsyList(pairs)):
+            assert furl.Query(items).params.allitems() == pairs
+            f = furl.furl('https://example.com', args=items)
+            assert f.args.allitems() == pairs
+            assert furl.Query('old=1').add(items).params.allitems() == [
+                ('old', '1')
+            ] + pairs
+
+        falsy_dict = FalsyDict({'a': '1'})
+        assert furl.Query(falsy_dict).params.allitems() == [('a', '1')]
+
     def test_various(self):
         for items in self.items:
             q = furl.Query(items.original())
