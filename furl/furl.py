@@ -1531,7 +1531,8 @@ class furl(URLPathCompositionInterface, QueryCompositionInterface,
         # Avoid side effects by assigning self.port before self.host so
         # that if an exception is raised when assigning self.port,
         # self.host isn't updated.
-        self.port = port  # Raises ValueError on invalid port.
+        # An empty port in the authority is equivalent to an omitted port.
+        self.port = port or None
         self.host = host
         self.username = None if username is None else unquote(username)
         self.password = None if password is None else unquote(password)
