@@ -1740,6 +1740,20 @@ class TestFurl(unittest.TestCase):
         with self.assertRaises(ValueError):
             f.origin = 'http://pump2pump.org:777777777777'
 
+    def test_empty_port_in_netloc(self):
+        for url, port in [('http://example.com:/path', 80),
+                          ('https://[::1]:/path', 443),
+                          ('//example.com:/path', None)]:
+            f = furl.furl(url)
+            assert f.port == port
+            assert f.url == url.replace(':/path', '/path')
+
+        f = furl.furl('https://example.com:1234/')
+        f.netloc = 'example.com:'
+        assert f.port == 443
+        with self.assertRaises(ValueError):
+            f.port = ''
+
     def test_ports(self):
         # Default port values.
         assert furl.furl('http://www.pumps.com/').port == 80
