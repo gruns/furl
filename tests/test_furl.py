@@ -1676,6 +1676,13 @@ class TestFurl(unittest.TestCase):
             with self.assertRaises(ValueError):
                 f = furl.furl('http://google.com/').set(host=host)
 
+    def test_invalid_host_characters(self):
+        for host in ['exa mple.com', 'exa\\mple.com']:
+            with self.assertRaises(ValueError):
+                furl.furl('http://%s/' % host)
+            with self.assertRaises(ValueError):
+                furl.furl('http://example.com/').set(host=host)
+
     def test_netloc(self):
         f = furl.furl('http://pumps.com/')
         netloc = '1.2.3.4.5.6:999'
