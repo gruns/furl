@@ -202,7 +202,9 @@ def create_quote_fn(safe_charset, quote_plus):
 #   scheme      = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )
 #
 PERCENT_REGEX = r'\%[a-fA-F\d][a-fA-F\d]'
-INVALID_HOST_CHARS = '!@#$%^&\'\"*()+=:;/'
+# RFC 3986 does not allow a space or a backslash in a host, and neither is
+# part of a reg-name or an IP literal.
+INVALID_HOST_CHARS = '!@#$%^&\'\"*()+=:;/ \\'
 
 
 @static_vars(regex=re.compile(
@@ -1528,10 +1530,12 @@ class furl(URLPathCompositionInterface, QueryCompositionInterface,
         else:
             host = netloc
 
+        # An empty port is valid per RFC 3986 (port = *DIGIT) and means the
+        # scheme's default port, so it is handled like an absent port.
         # Avoid side effects by assigning self.port before self.host so
         # that if an exception is raised when assigning self.port,
         # self.host isn't updated.
-        self.port = port  # Raises ValueError on invalid port.
+        self.port = port if port else None  # Raises ValueError on bad ports.
         self.host = host
         self.username = None if username is None else unquote(username)
         self.password = None if password is None else unquote(password)
