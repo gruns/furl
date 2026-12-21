@@ -1740,6 +1740,33 @@ class TestFurl(unittest.TestCase):
         with self.assertRaises(ValueError):
             f.origin = 'http://pump2pump.org:777777777777'
 
+    def test_invalid_host_characters(self):
+        # RFC 3986 allows neither a space nor a backslash in a host
+        for bad in ('http://exa mple.com/', 'http://exa\\mple.com/'):
+            with self.assertRaises(ValueError):
+                furl.furl(bad)
+
+        # ordinary hosts are untouched
+        assert furl.furl('http://example.com/').host == 'example.com'
+        assert furl.furl('http://127.0.0.1:3000/').host == '127.0.0.1'
+
+    def test_empty_port(self):
+        # RFC 3986 defines port as *DIGIT, so an empty port is valid and
+        # means the scheme's default port.
+        f = furl.furl('http://www.pumps.com:/path')
+        assert f.host == 'www.pumps.com'
+        assert f.port == 80
+        assert f.url == 'http://www.pumps.com/path'
+
+        f = furl.furl('undefined://www.pumps.com:/path')
+        assert f.port is None
+        assert f.url == 'undefined://www.pumps.com/path'
+
+        # An explicit port is untouched.
+        assert furl.furl('http://www.pumps.com:9000/').url == (
+            'http://www.pumps.com:9000/'
+        )
+
     def test_ports(self):
         # Default port values.
         assert furl.furl('http://www.pumps.com/').port == 80
