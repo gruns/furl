@@ -711,6 +711,20 @@ from the current URL in a web browser.
 'unknown://www.yahoo.com/new/url/'
 ```
 
+A trailing slash makes the last path segment a directory when resolving a relative URL.
+Without it, that segment is replaced. `join()` modifies its receiver; use `copy()` first
+to keep a reusable base URL unchanged.
+
+```python
+>>> base = furl('https://example.com/api')
+>>> base.copy().join('users').url
+'https://example.com/users'
+>>> furl('https://example.com/api/').join('users').url
+'https://example.com/api/users'
+>>> base.url
+'https://example.com/api'
+```
+
 For a dictionary representation of a URL, use __asdict()__.
 
 ```python
