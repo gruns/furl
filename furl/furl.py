@@ -1462,13 +1462,15 @@ class furl(URLPathCompositionInterface, QueryCompositionInterface,
     @port.setter
     def port(self, port):
         """
-        The port value can be 1-65535 or None, meaning no port specified. If
-        <port> is None and self.scheme is a known scheme in DEFAULT_PORTS,
-        the default port value from DEFAULT_PORTS will be used.
+        The port value can be 1-65535, None or an empty string, meaning no port
+        specified. An empty string is a valid port in the authority per RFC 3986,
+        where ``port = *DIGIT``. If <port> is None or empty and self.scheme is a
+        known scheme in DEFAULT_PORTS, the default port value from DEFAULT_PORTS
+        will be used.
 
         Raises: ValueError on invalid port.
         """
-        if port is None:
+        if port is None or port == '':
             self._port = DEFAULT_PORTS.get(self.scheme)
         elif is_valid_port(port):
             self._port = int(str(port))

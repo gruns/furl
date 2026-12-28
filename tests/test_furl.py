@@ -1711,6 +1711,31 @@ class TestFurl(unittest.TestCase):
         f = furl.furl('//')
         assert f.scheme is None and f.netloc == '' and f.url == '//'
 
+    def test_empty_port(self):
+        # RFC 3986 defines port as *DIGIT, so an empty port in the authority is
+        # valid and denotes the default port of the scheme.
+        f = furl.furl('http://example.com:/path')
+        assert f.host == 'example.com'
+        assert f.port == 80
+        assert f.url == 'http://example.com/path'
+
+        f = furl.furl('https://example.com:/path')
+        assert f.port == 443
+        assert f.url == 'https://example.com/path'
+
+        f = furl.furl('unknown://example.com:/path')
+        assert f.port is None
+        assert f.url == 'unknown://example.com/path'
+
+        f = furl.furl('http://example.com:8080/path')
+        f.port = ''
+        assert f.port == 80
+        assert f.url == 'http://example.com/path'
+
+        # A non-empty invalid port still raises.
+        with self.assertRaises(ValueError):
+            f.port = 'abc'
+
     def test_origin(self):
         assert furl.furl().origin == '://'
         assert furl.furl().set(host='slurp.ru').origin == '://slurp.ru'
