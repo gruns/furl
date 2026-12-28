@@ -202,7 +202,7 @@ def create_quote_fn(safe_charset, quote_plus):
 #   scheme      = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )
 #
 PERCENT_REGEX = r'\%[a-fA-F\d][a-fA-F\d]'
-INVALID_HOST_CHARS = '!@#$%^&\'\"*()+=:;/'
+INVALID_HOST_CHARS = '!@#$%^&\'\"*()+=:;/?\\<>|'
 
 
 @static_vars(regex=re.compile(
@@ -228,7 +228,9 @@ def is_valid_scheme(scheme):
     return is_valid_scheme.regex.match(scheme) is not None
 
 
-@static_vars(regex=re.compile('[%s]' % re.escape(INVALID_HOST_CHARS)))
+# Whitespace and control characters are invalid in hosts too.
+@static_vars(regex=re.compile(
+    r'[\s\x00-\x1f\x7f%s]' % re.escape(INVALID_HOST_CHARS)))
 def is_valid_host(hostname):
     toks = hostname.split('.')
     if toks[-1] == '':  # Trailing '.' in a fully qualified domain name.
@@ -1440,13 +1442,13 @@ class furl(URLPathCompositionInterface, QueryCompositionInterface,
         # Invalid host string.
         resembles_ipv6_literal = (
             host is not None and lget(host, 0) == '[' and ':' in host and
-            lget(host, -1) == ']')
+            lget(host, -1) == ']' and not re.search(r'[\s?#@/\\]', host))
         if (host is not None and not resembles_ipv6_literal and
            not is_valid_host(host)):
             errmsg = (
                 "Invalid host '%s'. Host strings must have at least one "
-                "non-period character, can't contain any of '%s', and can't "
-                "have adjacent periods.")
+                "non-period character, can't contain whitespace, control "
+                "characters, or any of '%s', and can't have adjacent periods.")
             raise ValueError(errmsg % (host, INVALID_HOST_CHARS))
 
         if callable_attr(host, 'lower'):

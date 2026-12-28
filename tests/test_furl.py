@@ -1676,6 +1676,24 @@ class TestFurl(unittest.TestCase):
             with self.assertRaises(ValueError):
                 f = furl.furl('http://google.com/').set(host=host)
 
+    def test_host_delimiters(self):
+        # Characters that end the authority, or that can't appear in a host.
+        chars = ['?', '#', '/', '\\', '@', ' ', '\t', '\r', '\n', '\x00',
+                 '\x1f', '\x7f', '<', '>', '|']
+        for char in chars:
+            host = 'evil.com%s.pumps.com' % char
+            f = furl.furl('http://www.pumps.com/path')
+            with self.assertRaises(ValueError):
+                f.host = host
+            with self.assertRaises(ValueError):
+                f.set(host=host)
+            assert f.url == 'http://www.pumps.com/path'
+
+        # The same applies inside something shaped like an IPv6 literal.
+        for host in ['[::1]?.pumps.com]', '[::1]#]', '[::1]/]']:
+            with self.assertRaises(ValueError):
+                furl.furl('http://www.pumps.com/').host = host
+
     def test_netloc(self):
         f = furl.furl('http://pumps.com/')
         netloc = '1.2.3.4.5.6:999'
