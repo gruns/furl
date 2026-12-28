@@ -2090,6 +2090,25 @@ class TestFurl(unittest.TestCase):
         assert furl.furl(url) == furl.furl(url)
         assert furl.furl(url).remove(path=True) != furl.furl(url)
 
+    def test_urlsplit_control_characters(self):
+        urls = [
+            '/\t/www.pumps.com/path', '/\r/www.pumps.com/path',
+            '/\n/www.pumps.com/path', '\t//www.pumps.com/path',
+            ' //www.pumps.com/path', '\x00//www.pumps.com/path']
+        for url in urls:
+            assert furl.urlsplit(url).netloc == 'www.pumps.com'
+            f = furl.furl(url)
+            assert f.host == 'www.pumps.com'
+            assert f.url == '//www.pumps.com/path'
+
+        urls = [
+            'ht\ttp://www.pumps.com/path', 'http:/\n/www.pumps.com/path',
+            ' http://www.pumps.com/path']
+        for url in urls:
+            f = furl.furl(url)
+            assert f.scheme == 'http' and f.host == 'www.pumps.com'
+            assert f.url == 'http://www.pumps.com/path'
+
     def test_urlsplit(self):
         # Without any delimiters like '://' or '/', the input should be
         # treated as a path.

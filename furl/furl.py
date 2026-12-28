@@ -291,6 +291,13 @@ def urlsplit(url):
         http://docs.python.org/library/urlparse.html#urlparse.urlsplit
       for more details on urlsplit().
     """
+    # urllib.parse.urlsplit() ignores leading spaces and control characters
+    # and removes tabs and newlines, as browsers do. Do the same first so the
+    # scheme and netloc checks below see the same string that it parses.
+    url = url.lstrip(''.join(map(chr, range(33))))
+    for char in '\t\r\n':
+        url = url.replace(char, '')
+
     original_scheme = get_scheme(url)
 
     # urlsplit() parses URLs differently depending on whether or not the URL's
