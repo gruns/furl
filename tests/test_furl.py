@@ -997,6 +997,27 @@ class TestFragment(unittest.TestCase):
             assert str(f.path) == path
             assert f.query.params == query
 
+    def test_load_does_not_double_encode_percent_escapes(self):
+        # A fragment containing '?' that is not a query separator, plus
+        # an existing percent escape, must round-trip unchanged instead
+        # of double-encoding '%23' to '%2523' (and growing on every
+        # subsequent round-trip).
+        url = 'http://e.com/#a?b%23c'
+        assert str(furl.furl(url)) == url
+        assert str(furl.furl(str(furl.furl(url)))) == url
+
+        # Same for a path string mixing a raw character that needs
+        # encoding with an existing percent escape.
+        f = furl.furl('http://e.com/')
+        f.path = 'a b%23c'
+        assert f.path.segments == ['a b#c']
+        assert str(f) == 'http://e.com/a%20b%23c'
+
+        # A stray '%' that is not a percent escape is still encoded.
+        f.path = '100% sure'
+        assert f.path.segments == ['100% sure']
+        assert str(f) == 'http://e.com/100%25%20sure'
+
     def test_add(self):
         f = furl.Fragment('')
         assert f is f.add(path='one two', args=[('a', 'a'), ('s', 's s')])
