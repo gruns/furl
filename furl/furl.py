@@ -669,7 +669,15 @@ class Path(object):
         segments = []
         for segment in path.split('/'):
             if not is_valid_encoded_path_segment(segment):
-                segment = quote(utf8(segment))
+                # Quote only '%' characters that are not part of a
+                # percent-encoded byte. Quoting the whole segment would
+                # double-encode existing escapes (e.g. '%23' in
+                # 'a b%23c' or fragment 'a?b%23c' became '%2523' after
+                # the unquote below and re-encoding on output). Other
+                # raw characters are left for unquote() to pass through
+                # and _path_from_segments() to encode on output.
+                segment = re.sub(
+                    r'%(?![0-9a-fA-F][0-9a-fA-F])', '%25', segment)
                 if self.strict:
                     s = ("Improperly encoded path string received: '%s'. "
                          "Proceeding, but did you mean '%s'?" %
